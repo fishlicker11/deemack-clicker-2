@@ -469,7 +469,7 @@ var FB_KEY='AIzaSyCLmETqpZTe4xqfhHzVkXLXjcNtPIG3Rpw';
    Each post: {id:<number, one higher than the last>, date:'Nov 20, 2026', title:'Short title', text:'The message.'} ===== */
 /* ===== VERSION: bump BUILD here AND "build" in version.json (same number) every time the game is updated.
    Open copies of the game check version.json and move players onto the newest version. ===== */
-var BUILD=124;
+var BUILD=125;
 /* ===== CREDITS: shown in the 🎬 Credits button, top to bottom. Each: {role:'ROLE', names:['Name', 'Name']} ===== */
 var CREDITS=[
 {role:'OWNER AND CREATOR',names:['Trenton D']},
@@ -2461,6 +2461,7 @@ setInterval(lbTick,1000);
    if the server can't do that yet, it downloads the whole player list instead, but only once a minute. ===== */
 var ONL_MS=75000,onlList=null,onlErr=false,onlBusy=false,onlAll=false,onlLast=0,ONL_KEY='deemackClicker2.online';
 try{if(devFlag('online')&&LS.getItem(ONL_KEY)==null)LS.setItem(ONL_KEY,'1')}catch(e){} /* the old owner-only switch */
+function onlNames(){return isOwnerName(NAME)&&devOk()} /* only the owner sees the names; everyone else sees how many */
 function onlWant(){try{return LS.getItem(ONL_KEY)==='1'}catch(e){return false}}
 function onlOn(){return !!FB&&onlWant()}
 function onlFetch(force){if(!onlOn()||onlBusy||document.hidden)return;var n0=Date.now();if(!force&&onlAll&&n0-onlLast<55000)return;onlBusy=true;onlLast=n0;
@@ -2473,13 +2474,13 @@ function onlUI(){var b=$('onl'),on=onlOn();if(b.hidden===on)b.hidden=!on;if(!on)
 b.appendChild(document.createElement('i'));b.appendChild(document.createTextNode(onlList?onlList.length+' online':onlErr?'Can\u2019t check':'Checking…'));if(!$('onlp').hidden)onlPanel()}
 function onlPanel(){var P=$('onlp');P.textContent='';var h=document.createElement('b');
 if(!onlList){h.textContent=onlErr?'Can\u2019t reach the server right now.':'Checking…';P.appendChild(h);return}
-h.textContent=onlList.length+' player'+(onlList.length===1?'':'s')+' online now';P.appendChild(h);
+h.textContent=onlList.length+' player'+(onlList.length===1?'':'s')+' online now';P.appendChild(h);if(!onlNames())return; /* only the owner sees who */
 onlList.forEach(function(x){var r=document.createElement('div'),a=document.createElement('b'),sp=document.createElement('span');a.textContent=x.name+(x.me?' (you)':'');var sec=Math.max(0,Math.round((Date.now()-x.t)/1000));sp.textContent=sec<5?'now':sec+'s ago';r.appendChild(a);r.appendChild(sp);P.appendChild(r)})}
 $('onl').onclick=function(e){e.stopPropagation();var P=$('onlp');P.hidden=!P.hidden;if(!P.hidden){onlPanel();onlFetch()}};
 document.addEventListener('click',function(e){var P=$('onlp');if(!P.hidden&&!P.contains(e.target))P.hidden=true});
 setInterval(function(){if(onlOn())onlFetch();else if(!$('onl').hidden)onlUI()},20000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&onlOn())onlFetch()});
-function onltUI(){var on=onlWant();$('onlt').textContent=on?'🟢 Who\u2019s online is shown at the top right · tap to hide':'⚪ Show who\u2019s online at the top right';$('onlt').classList.toggle('on',on)}
+function onltUI(){var on=onlWant();var w=onlNames()?'Who\u2019s online':'How many people are online';$('onlt').textContent=on?'🟢 '+w+' is shown at the top right · tap to hide':'⚪ Show '+w.charAt(0).toLowerCase()+w.slice(1)+' at the top right';$('onlt').classList.toggle('on',on)}
 $('onlt').onclick=function(){var on=!onlWant();try{LS.setItem(ONL_KEY,on?'1':'0')}catch(e){}onltUI();onlList=on?onlList:null;onlUI();if(on)onlFetch(true)};
 onltUI();onlUI();if(onlOn())onlFetch(true);
 if(NAME)pushStats(true);
