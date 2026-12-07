@@ -470,7 +470,7 @@ var FB_KEY='AIzaSyCLmETqpZTe4xqfhHzVkXLXjcNtPIG3Rpw';
    Each post: {id:<number, one higher than the last>, date:'Nov 20, 2026', title:'Short title', text:'The message.'} ===== */
 /* ===== VERSION: bump BUILD here AND "build" in version.json (same number) every time the game is updated.
    Open copies of the game check version.json and move players onto the newest version. ===== */
-var BUILD=132;
+var BUILD=133;
 /* ===== CREDITS: shown in the 🎬 Credits button, top to bottom. Each: {role:'ROLE', names:['Name', 'Name']} ===== */
 var CREDITS=[
 {role:'OWNER AND CREATOR',names:['Trenton D']},
@@ -655,7 +655,8 @@ case 'tcuc':return 'Teachers and teacher upgrades '+pc(v)+' cheaper';case 'mgt':
 case 'time':return 'Minigames give double time and you deal ×3 damage in boss fights'}return ''}
 /* prestige points: 1 for reaching 1M earned in a run, +1 for every 1000x after that (1B, 1T, 1Qa...) */
 function ppBaseL(L){L=lCap(L);return L>=6-1e-9?Math.floor((L+1e-9-6)/3)+1:0} /* 1 point at 1M earned, +1 for every 1000x after that (up to 1e999) */
-function ppPending(){var b=ppBaseL(S.runL),x=galFx(S);return b<1?0:Math.floor(b*(1+tfx(S).pp+x.ppa)*x.ppm)+x.ppf} /* galaxy: +% (ppa), × (ppm) and flat (ppf) points; flat only when the run earns a point */
+function ppPending(){var b=ppBaseL(S.runL),x=galFx(S);return b<1?0:Math.floor(b*(1+tfx(S).pp+x.ppa)*x.ppm*PP_BOOST)+x.ppf}
+var PP_BOOST=1.5; /* everyone gets 50% more prestige points */ /* galaxy: +% (ppa), × (ppm) and flat (ppf) points; flat only when the run earns a point */
 function ppNext(){return 6+3*ppBaseL(S.runL)} /* a power of 10 */
 /* you can prestige once every 10 minutes */
 var PRS_CD=10*60*1000;
