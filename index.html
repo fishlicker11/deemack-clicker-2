@@ -470,7 +470,7 @@ var FB_KEY='AIzaSyCLmETqpZTe4xqfhHzVkXLXjcNtPIG3Rpw';
    Each post: {id:<number, one higher than the last>, date:'Nov 20, 2026', title:'Short title', text:'The message.'} ===== */
 /* ===== VERSION: bump BUILD here AND "build" in version.json (same number) every time the game is updated.
    Open copies of the game check version.json and move players onto the newest version. ===== */
-var BUILD=134;
+var BUILD=135;
 /* ===== CREDITS: shown in the 🎬 Credits button, top to bottom. Each: {role:'ROLE', names:['Name', 'Name']} ===== */
 var CREDITS=[
 {role:'OWNER AND CREATOR',names:['Trenton D']},
@@ -2394,10 +2394,19 @@ function get(){return fbw(path).then(chk).then(function(r){return r.json()})}
 /* a refused request only means "taken" when the name really belongs to someone else. If the server refuses
    everything (e.g. its rules ran out), that's a server problem: the player keeps playing and it's checked again later. */
 function heldByOther(o){return !!o&&o!==uid&&!(LEGACY&&o===LEGACY)}
-return authToken().then(get).then(function(o){if(o===uid)return 'ok';if(heldByOther(o))return 'taken';
+return authToken().then(get).then(function(o){if(o===uid)return 'ok';if(heldByOther(o))return reclaimOnce(n,o).then(function(ok){return ok?'ok':'taken'});
 return fbw(path,{method:'PUT',body:JSON.stringify(uid)},'print=silent').then(chk).then(function(){return new Promise(function(res){setTimeout(res,400)})}).then(get).then(function(o2){return o2===uid?'ok':'taken'})
 .catch(function(e){if(!(e&&e.denied))throw e;return get().then(function(o3){if(heldByOther(o3))return 'taken';throw new Error('the server refused the name')})})})
 .catch(function(e){if(e&&e.denied&&!FB_KEY)return 'ok';throw e})}
+/* one time only: the exact name "Garrett L" (capitals and space as written) can be taken back by a new device, because he got
+   logged out and lost his old account. The database rules allow it once: the same write sets reclaimed/<key>, and once that
+   mark exists nobody can take the name over again. His game is rebuilt from his old leaderboard entry, but only if that had more progress than this device. */
+var RECLAIM={'Garrett L':1};
+function reclaimOnce(n,oldId){if(!RECLAIM[String(n).trim()])return Promise.resolve(false);var k=nameKey(n),body={};body['names/'+k]=uid;body['reclaimed/'+k]=true;
+return fbw('/',{method:'PATCH',body:JSON.stringify(body)},'print=silent').then(function(r){if(!r.ok)return false;
+ return fbw('/players/'+oldId).then(function(r2){return r2.ok?r2.json():null}).catch(function(){return null}).then(function(d){
+  var x=d&&typeof d==='object'&&d.name?lbFix(d):null;if(x&&slot===1&&Math.max(x.teL,x.gbL)>Math.max(S.st.earnedL,S.gbL)){S=lbSave(x);S.rev=storedRev();RL=S.rl;CK=[];disp=null;if(x.bpsL>LZ&&x.bpsL>bestMem)bestMem=x.bpsL;applyTheme(S.theme);save();update(true);renderWebs();bestScore();
+   setTimeout(function(){toast('🎉 Welcome back, '+n+'! Your progress was brought back from the leaderboard.','#22a35a')},600)}return true})}).catch(function(){return false})}
 function releaseName(n,id){if(!FB||!n||!id)return;var path='/names/'+nameKey(n);fbw(path).then(function(r){return r.json()}).then(function(o){if(o===id)return fbw(path,{method:'DELETE'},'print=silent')}).catch(function(){})}
 function verifyName(){if(!FB||!uid||!NAME||nameOk||claiming||badName(NAME))return;claiming=true;var n=NAME;
 claimName(n).then(function(r){claiming=false;nameErr='';if(n!==NAME)return;if(r==='ok'){nameOk=true;if(legacyGone)clearLegacy();pushStats(true)}else nameTaken()}).catch(function(e){claiming=false;nameErr=/refused|denied/.test(String(e&&e.message))?'the server refused it':'the server didn\u2019t answer'})}
